@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ממלכת החשבון</title>
+<meta name="claude:search" content="משחק לימוד חשבון בעברית לכיתה ד: לוח הכפל, תרגילי כפל ושברים. כולל הסברים, תרגול ברמות, משחקים, כוכבים ומדבקות.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(160deg,#fdf2ff,#e8f6ff 50%,#fffbe8);color:#2b2350;min-height:100vh;font-size:18px}
+#app{max-width:760px;margin:0 auto;padding:12px}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pill{background:#fff;border-radius:99px;padding:6px 14px;box-shadow:0 2px 6px #0001;font-weight:bold}
+h1{font-size:28px;margin:14px 0 6px;text-align:center}h2{font-size:22px;margin:12px 0}
+button{font:inherit;border:0;border-radius:16px;padding:12px 18px;cursor:pointer;background:#fff;color:#2b2350;box-shadow:0 3px 0 #0002}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #0002}
+.primary{background:#7c4dff;color:#fff;font-weight:bold}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.tile{min-height:104px;font-weight:bold}.tile .e{display:block;font-size:36px}.tile small{display:block;font-weight:normal;font-size:15px;margin-top:4px}
+.card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 4px 16px #0000000f;margin:12px 0;text-align:center}
+.card.text{text-align:right;line-height:1.6}
+.q{font-size:26px;margin:8px 0;line-height:1.7}
+.m{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 4px;line-height:1.15}
+.fr span:first-child{border-bottom:3px solid currentColor;padding:0 6px}
+input.n{font:inherit;font-size:26px;width:96px;text-align:center;border:3px solid #c9b8ff;border-radius:14px;padding:6px}
+.fi{display:inline-flex;flex-direction:column;gap:6px;vertical-align:middle;margin:0 8px}.fi input{width:80px}.fi input:first-child{border-bottom-width:6px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.opt{font-size:24px;min-width:90px}
+.msg{font-size:21px;font-weight:bold;min-height:30px;margin-top:10px;white-space:pre-line}
+.ok{color:#138a43}.no{color:#c2410c}
+.hint{background:#fff7d6;border-radius:14px;padding:10px;margin:8px 0}
+.dots{font-size:22px;letter-spacing:3px}
+svg .p{stroke:#2b2350;stroke-width:2;fill:#fff}svg .p.on{fill:#ffb02e}svg .tap{cursor:pointer}
+table.t{border-collapse:collapse;margin:auto;direction:ltr}
+table.t td,table.t th{border:1px solid #d8cffc;width:9%;min-width:29px;height:32px;text-align:center;font-size:16px;cursor:pointer}
+table.t th{background:#ede7ff}table.t .hl{background:#ffe9a8}table.t .sel{background:#ff8a3d;color:#fff;font-weight:bold}
+table.r{width:100%;border-collapse:collapse;font-size:15px}table.r td,table.r th{border:1px solid #d8cffc;padding:5px;text-align:right}table.r th{background:#ede7ff}
+.arr{direction:ltr;line-height:1.25;font-size:20px}
+.bal{width:92px;height:108px;border-radius:50% 50% 48% 48%;font-size:26px;font-weight:bold;color:#fff;animation:fl 2.4s ease-in-out infinite alternate;margin:8px}
+@keyframes fl{to{transform:translateY(-14px)}}
+.mem{height:88px;font-size:22px;font-weight:bold;padding:4px}.mem.hid{background:#7c4dff;color:#fff}.mem.done{background:#d9f7e3}
+.track{position:relative;height:56px;background:#e6ddff;border-radius:30px;direction:ltr;margin:10px 0}
+.track .r{position:absolute;top:6px;font-size:36px;transition:left .6s}.track .f{position:absolute;right:8px;top:8px;font-size:32px}
+.fx{position:fixed;top:-30px;font-size:26px;animation:fall 2.2s linear forwards;pointer-events:none;z-index:9}
+@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+.pop{position:fixed;inset:0;background:#2b235099;display:flex;align-items:center;justify-content:center;z-index:8;padding:16px}
+.pop>div{background:#fff;border-radius:24px;padding:24px;text-align:center;max-width:360px;width:100%}.big{font-size:72px}
+textarea{width:100%;height:80px;direction:ltr;font-size:13px}
+@media (prefers-reduced-motion:reduce){.bal,.fx{animation:none}.fx{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+const KEY="mathKingdom1";
+const fresh=()=>({name:"",stars:0,streak:0,stickers:[],sk:{},tests:{},sound:true,log:[],grade:4,seen:false});
+let S=fresh();
+try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[R(0,a.length-1)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const M=s=>`<span class="m">${s}</span>`;
+const F=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const PRAISE=["כל הכבוד! 🌟","מדהים! 🎉","את אלופה! 🏆","יופי של חשיבה! 🧠","וואו, הצלחת! 🦄","מושלם! 💖","איזו התקדמות! 🚀"];
+const CHEER=["כמעט! נסי שוב 💪","טעויות עוזרות ללמוד 🌱","עוד ניסיון אחד, את יכולה! ✨"];
+const STICKERS="🦄 🐶 🐱 🐼 🦊 🐰 🐨 🦋 🐬 🐢 🦉 🐧 🌈 🌸 🍓 🍦 🧁 🍭 🎈 🎨 🎸 ⚽ 🛼 🚀 👑 💎 🏰 🐉 🌟 🏆".split(" ");
+
+let AC;
+function beep(good){if(!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();(good?[523,659,784]:[300,250]).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+i*.11);o.stop(AC.currentTime+i*.11+.1)})}catch(e){}}
+function confetti(n=30){for(let i=0;i<n;i++){const d=document.createElement("div");d.className="fx";d.textContent=pick(["🎉","⭐","💖","🌟","🎈","✨"]);d.style.left=R(0,95)+"vw";d.style.animationDelay=R(0,9)/10+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}}
+function popup(icon,title,text){const p=document.createElement("div");p.className="pop";p.innerHTML=`<div><div class="big">${icon}</div><h2>${title}</h2><p>${text}</p><button class="primary">ממשיכים! ➜</button></div>`;p.querySelector("button").onclick=()=>p.remove();document.body.appendChild(p);confetti()}
+/* star, streak and sticker rewards */
+function reward(first){
+  const before=Math.floor(S.stars/10);
+  S.stars+=first?1:0;S.streak=first?S.streak+1:0;
+  if(Math.floor(S.stars/10)>before){const left=STICKERS.filter(s=>!S.stickers.includes(s));if(left.length){const s=pick(left);S.stickers.push(s);popup(s,"מדבקה חדשה!","אספת עוד 10 כוכבים. המדבקה נוספה לאלבום שלך.")}}
+  else if(S.streak&&S.streak%5===0)popup("🔥",`${S.streak} ברצף!`,"את בוערת! ממשיכה ככה.");
+  save();
+}
+let lastAns=0;
+function logAnswer(key,ok){const now=Date.now();let x=S.log[S.log.length-1];
+  if(!x||now-x.end>10*60000){x={start:now,end:now,sec:0,q:0,ok:0,t:{}};S.log.push(x);if(S.log.length>600)S.log.shift();lastAns=0}
+  x.sec+=Math.round(Math.min(lastAns?now-lastAns:20000,120000)/1000);lastAns=now;x.end=now;x.q++;x.ok+=ok?1:0;
+  const t=x.t[key]||(x.t[key]=[0,0]);t[0]+=ok?1:0;t[1]++}
+const mark=(key,ok)=>{const k=S.sk[key]||(S.sk[key]={r:[],n:0});k.n++;k.r.push(ok?1:0);if(k.r.length>10)k.r.shift();logAnswer(key,ok);return adapt(key,ok)};
+const stat=key=>{const k=S.sk[key];if(!k||!k.n)return"";const p=k.r.reduce((a,b)=>a+b,0)/k.r.length;return k.r.length>=5&&p>=.8?"⭐ שולטת":p<.5?"🌱 מתאמנים":"🙂 בדרך"};
+function shell(body,back){
+  app.innerHTML=`<header>${back?'<button id="back">⬅ חזרה</button>':'<span></span>'}<span class="row" style="margin:0"><span class="pill">⭐ <span id="st">${S.stars}</span></span><span class="pill">🔥 <span id="sr">${S.streak}</span></span><button id="snd" aria-label="צליל">${S.sound?"🔊":"🔇"}</button></span></header>${body}`;
+  if(back)$("#back").onclick=back;
+  $("#snd").onclick=e=>{S.sound=!S.sound;save();e.target.textContent=S.sound?"🔊":"🔇"};
+  window.scrollTo(0,0);
+}
+const hud=()=>{$("#st").textContent=S.stars;$("#sr").textContent=S.streak};
+const tile=(id,e,t,s="")=>`<button class="tile" data-go="${id}"><span class="e">${e}</span>${t}<small>${s}</small></button>`;
+const wire=map=>app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>map[b.dataset.go]());
+
+/* ---------- drawings ---------- */
+const fmt=n=>n.toLocaleString("en-US");
+function shape(n,d,tap,circle){
+  let h="";
+  for(let i=0;i<d;i++){
+    const c=`p ${i<n?"on":""} ${tap?"tap":""}`;
+    if(circle&&d>1){const a=i/d*2*Math.PI-Math.PI/2,b=(i+1)/d*2*Math.PI-Math.PI/2;h+=`<path class="${c}" d="M60 60 L${60+55*Math.cos(a)} ${60+55*Math.sin(a)} A55 55 0 0 1 ${60+55*Math.cos(b)} ${60+55*Math.sin(b)}Z"/>`}
+    else h+=`<rect class="${c}" x="${5+i*(240/d)}" y="10" width="${240/d}" height="46"/>`;
+  }
+  return circle&&d>1?`<svg width="140" height="140" viewBox="0 0 120 120">${h}</svg>`:`<svg width="100%" style="max-width:320px" viewBox="0 0 250 66">${h}</svg>`;
+}
+const arrayPic=(a,b,e="🍓")=>`<div class="arr">${Array(a).fill(e.repeat(b)).join("<br>")}</div>`;
+
+/* ---------- question generators ----------
+   {q, type:num|frac|mixed|choice|color, a, opts, hint, sol} */
+const num=(q,a,hint,sol)=>({type:"num",q,a,hint,sol});
+const fracQ=(q,n,d,hint)=>({type:"frac",q,a:[n,d],hint,sol:F(n,d)});
+const choice=(q,opts,a,hint)=>({type:"choice",q,opts,a,hint,sol:opts[a]});
+const NAMES=["נועה","מאיה","תמר","יעל","שירה","איתי"];
+
+function mulFact(t){const a=t??R(2,10),b=R(1,10);const [x,y]=Math.random()<.5?[a,b]:[b,a];
+  return num(M(`${x} × ${y} = ?`),x*y,`${x} קבוצות של ${y}. אפשר לחבר: ${M(Array(Math.min(x,10)).fill(y).join(" + "))}`,M(`${x} × ${y} = ${x*y}`))}
+function mulMissing(){const a=R(2,10),b=R(2,10);return num(M(`${a} × ☐ = ${a*b}`),b,`כמה פעמים ${a} נכנס ב-${a*b}? ספרי בקפיצות של ${a}.`,M(`${a} × ${b} = ${a*b}`))}
+function mulTens(){const a=R(2,9),b=R(2,9),k=pick([10,10,100]);return num(M(`${a*k} × ${b} = ?`),a*b*k,`קודם פותרים ${M(`${a} × ${b}`)}, ואז מוסיפים ${k===10?"אפס אחד":"שני אפסים"}.`,M(`${a*k} × ${b} = ${a*b*k}`))}
+function mulBig(){const a=R(12,49),b=R(3,9),t=a-a%10,o=a%10;return num(M(`${a} × ${b} = ?`),a*b,`מפרקים: ${M(`${t} × ${b}`)} ועוד ${M(`${o} × ${b}`)}`,M(`${t*b} + ${o*b} = ${a*b}`))}
+function mulWord(){const a=R(3,9),b=R(3,9),n=pick(NAMES);const s=pick([
+  [`ל${n} יש ${a} קופסאות, ובכל קופסה ${b} טושים. כמה טושים יש בסך הכול?`],
+  [`באולם ${a} שורות, ובכל שורה ${b} כיסאות. כמה כיסאות יש?`],
+  [`${a} ילדים קיבלו ${b} מדבקות כל אחד. כמה מדבקות חולקו?`],
+  [`מחברת עולה ${b} שקלים. ${n} קנתה ${a} מחברות. כמה שילמה?`]]);
+  return num(s[0],a*b,`זה תרגיל כפל: ${a} קבוצות, ובכל קבוצה ${b}.`,M(`${a} × ${b} = ${a*b}`))}
+
+function frRead(){const d=pick([2,3,4,5,6,8,10]),n=R(1,d-1);return fracQ(`איזה חלק צבוע?<br>${shape(n,d,false,Math.random()<.5)}`,n,d,"למטה (מכנה): כמה חלקים שווים יש. למעלה (מונה): כמה צבועים.")}
+function frColor(){const d=pick([2,3,4,5,6,8]),n=R(1,d-1);return{type:"color",q:`לחצי על החלקים וצבעי ${F(n,d)}`,a:n,d,circle:Math.random()<.5,hint:`המספר העליון הוא ${n}. צריך לצבוע ${n} חלקים.`,sol:`${n} חלקים מתוך ${d}`}}
+function frQty(level){const d=pick([2,3,4,5]),k=R(2,6),n=level<2?1:R(2,d)-(d>2?1:0);const tot=d*k,m=Math.max(1,Math.min(n,d-1));
+  return num(`${level===0?`<div class="dots">${Array(tot).fill("🍬").reduce((s,c,i)=>s+c+((i+1)%k===0?"<br>":""),"")}</div>`:""}כמה הם ${F(m,d)} מתוך ${tot} סוכריות?`,m*k,`מחלקים את ${tot} ל-${d} קבוצות שוות${m>1?`, ולוקחים ${m} קבוצות`:""}.`,M(`${tot} ÷ ${d} = ${k}`)+(m>1?` , ${M(`${k} × ${m} = ${m*k}`)}`:""))}
+function frEq(level){const d=pick([2,3,4,5]),n=R(1,d-1),k=R(2,level<2?2:4);
+  if(level<2||Math.random()<.5){return num(`${level===0?shape(n,d)+"<br>"+shape(n*k,d*k)+"<br>":""}השלימי: ${M(`${F(n,d)} = ${F("☐",d*k)}`)}`,n*k,`המכנה הוכפל ב-${k}. גם את המונה כופלים ב-${k}.`,F(n*k,d*k))}
+  return num(`צמצמי: ${M(`${F(n*k,d*k)} = ${F("☐",d)}`)}`,n,`המכנה חולק ב-${k}. גם את המונה מחלקים ב-${k}.`,F(n,d))}
+function frCmp(level){let a,b,c,d;
+  if(level===0){b=d=pick([4,5,6,8]);a=R(1,b-1);c=R(1,d-1)}
+  else if(level===1){a=c=R(1,3);b=R(a+1,8);d=R(a+1,10)}
+  else{b=pick([2,3,4,5]);const k=R(2,3);d=b*k;a=R(1,b-1);c=R(1,d-1)}
+  const x=a*d,y=c*b;
+  return choice(`איזה סימן מתאים?<br>${M(`${F(a,b)} ☐ ${F(c,d)}`)}${level<2?`<br>${shape(a,b)}<br>${shape(c,d)}`:""}`,[M("&gt;"),M("="),M("&lt;")],x>y?0:x===y?1:2,level===1?"כשהמונה שווה, ככל שהמכנה גדול יותר החלקים קטנים יותר.":level===0?"כשהמכנה שווה, מי שלקח יותר חלקים קיבל יותר.":"הרחיבי כך שלשני השברים יהיה אותו מכנה.")}
+function frMixed(level){const d=pick([2,3,4,5]),w=R(1,level<2?2:4),r=R(1,d-1),n=w*d+r;
+  if(level===2&&Math.random()<.6)return fracQ(`כתבי כשבר: ${M(`${w} ${F(r,d)}`)}`,n,d,`בכל שלם יש ${d} חלקים. ${w} שלמים ועוד ${r}.`);
+  const pics=level===0?Array(w).fill(shape(d,d,false,true)).join("")+shape(r,d,false,true)+"<br>":"";
+  return{type:"mixed",q:`${pics}כתבי כמספר מעורב: ${F(n,d)}`,a:[w,r,d],hint:`כמה פעמים ${d} נכנס ב-${n}? זה מספר השלמים. מה שנשאר הוא המונה.`,sol:M(`${w} ${F(r,d)}`)}}
+function frAdd(level){
+  if(level<2){const d=pick([5,6,7,8,9,10]),plus=Math.random()<.5;let a=R(1,d-2),b=R(1,d-1-a);if(!plus){a=a+b}
+    const n=plus?a+b:a-b;return fracQ(`${level===0?shape(a,d)+"<br>":""}${M(`${F(a,d)} ${plus?"+":"−"} ${F(b,d)} =`)}`,n,d,`המכנה נשאר ${d}. ${plus?"מחברים":"מחסרים"} רק את המונים.`)}
+  const b=pick([3,4,5]),d=b*2,a=R(1,b-1),x=a*2,plus=Math.random()<.5&&x<d-1;let c;
+  if(plus)c=R(1,d-x);else do{c=R(1,d-1)}while(c===x);
+  const hint=`קודם הרחיבי את ${F(a,b)} למכנה ${d}.`;
+  if(plus)return fracQ(M(`${F(a,b)} + ${F(c,d)} =`),x+c,d,hint);
+  return fracQ(M(x>c?`${F(a,b)} − ${F(c,d)} =`:`${F(c,d)} − ${F(a,b)} =`),Math.abs(x-c),d,hint)}
+function frWord(level){const d=pick([6,8,10]),a=R(1,3),b=R(1,d-a-1),n=pick(NAMES);
+  if(level===0)return fracQ(`פיצה חולקה ל-${d} משולשים שווים. ${n} אכלה ${a}. איזה חלק מהפיצה אכלה?`,a,d,"כמה אכלו, מתוך כמה חלקים?");
+  if(level===1)return fracQ(`${n} אכלה ${F(a,d)} מהעוגה, ואחיה אכל ${F(b,d)}. איזה חלק מהעוגה נאכל?`,a+b,d,"מילת המפתח היא ״ביחד״: מחברים את המונים.");
+  return fracQ(`${n} אכלה ${F(a,d)} מהשוקולד, וחברתה אכלה ${F(b,d)}. איזה חלק נשאר?`,d-a-b,d,`השלם הוא ${F(d,d)}. מחסרים ממנו את מה שאכלו.`)}
+
+
+/* ---------- numbers to a million ---------- */
+const PLACES=["יחידות","עשרות","מאות","אלפים","עשרות אלפים","מאות אלפים"];
+function nPlace(level){const len=level+4,dg=[R(1,9),...Array(len-1)].map((x,i)=>i?R(0,9):x);const n=+dg.join("");let i=R(0,len-1);if(!dg[i])i=0;const p=len-1-i;
+  return num(`מה הערך של הספרה ${M(dg[i])} שבמקום ה${PLACES[p]} במספר ${M(fmt(n))}?`,dg[i]*10**p,`ספרי מקומות מימין: יחידות, עשרות, מאות, אלפים...`,M(fmt(dg[i]*10**p)))}
+function nBuild(level){const a=R(1,9),b=R(1,9),c=R(1,9);const k=[[1000,100,1],[10000,1000,10],[100000,1000,10]][level];
+  return num(M(`${fmt(a*k[0])} + ${fmt(b*k[1])} + ${c*k[2]} = ?`),a*k[0]+b*k[1]+c*k[2],"כל חלק נכנס למקום שלו. במקום שחסר כותבים 0.",M(fmt(a*k[0]+b*k[1]+c*k[2])))}
+function nCmp(level){const max=[9999,99999,999999][level],a=R(max/10|0,max);let b=Math.random()<.2?a:a+pick([-1,1])*pick([1,10,100,1000]);
+  return choice(`איזה סימן מתאים?<br>${M(`${fmt(a)} ☐ ${fmt(b)}`)}`,[M("&gt;"),M("="),M("&lt;")],a>b?0:a===b?1:2,"משווים ספרה-ספרה, מתחילים משמאל.")}
+function nRound(level){const to=[10,100,1000][level],n=R(to*2,to*90),a=Math.round(n/to)*to;
+  return num(`עגלי ל${["עשרות","מאות","אלפים"][level]}: ${M(fmt(n))}`,a,`מסתכלים על הספרה שמימין. 5 ומעלה מעגלים למעלה.`,M(fmt(a)))}
+/* ---------- operations ---------- */
+function oAdd(level){const max=[999,9999,99999][level];let a=R(max/10|0,max),b=R(max/10|0,max);const plus=Math.random()<.5;if(!plus&&b>a)[a,b]=[b,a];const r=plus?a+b:a-b;
+  return num(M(`${fmt(a)} ${plus?"+":"−"} ${fmt(b)} = ?`),r,plus?"כתבי במאונך ומתחילים מהיחידות. אל תשכחי להמיר.":"כתבי במאונך. אם חסר, פורטים מהמקום שמשמאל.",M(fmt(r)))}
+function oDiv(level){const d=R(2,level?9:5),q=level<2?R(2,level?12:10):R(13,99);return num(M(`${d*q} ÷ ${d} = ?`),q,`איזה מספר כפול ${d} נותן ${d*q}?`,M(`${q} × ${d} = ${d*q}`))}
+function oRem(level){const d=R(3,9),q=R(2,[6,10,30][level]),r=R(1,d-1),n=d*q+r;return{type:"rem",q:`חלוקה עם שארית: ${M(`${n} ÷ ${d}`)}`,a:[q,r],hint:`כמה פעמים ${d} נכנס ב-${n}? מה נשאר? השארית תמיד קטנה מ-${d}.`,sol:`${q} שארית ${r}`}}
+function oOrder(level){const a=R(2,9),b=R(2,9),c=R(2,9);const [t,r]=pick(level===0?[[`${a} + ${b} × ${c}`,a+b*c],[`${a} × ${b} − ${Math.min(c,a*b)}`,a*b-Math.min(c,a*b)]]:level===1?[[`(${a} + ${b}) × ${c}`,(a+b)*c],[`${a*c} ÷ ${c} + ${b}`,a+b]]:[[`(${a+b} − ${b}) × ${c} + ${b}`,a*c+b],[`${a*b} ÷ (${b+c} − ${c}) × ${c}`,a*c]]);
+  return num(M(`${t} = ?`),r,"קודם סוגריים, אחר כך כפל וחילוק, ובסוף חיבור וחיסור.",M(`${t} = ${r}`))}
+function oSign(level){const d=pick(level===0?[3]:level===1?[3,9]:[6,9]),yes=Math.random()<.5;let n;do{n=R(12,level<2?300:999)}while((n%d===0)!==yes);
+  return choice(`האם ${M(n)} מתחלק ב-${d} בלי שארית?`,["כן","לא"],yes?0:1,d===6?"מתחלק ב-6 אם הוא זוגי וגם סכום הספרות מתחלק ב-3.":`מחברים את הספרות. אם הסכום מתחלק ב-${d}, גם המספר.`)}
+function oWord(level){const n=pick(NAMES),a=R(3,9),b=R(4,12),c=R(2,20);
+  const [q,r,h]=pick(level===0?[[`${a*b} מדבקות חולקו שווה בשווה ל-${a} ילדים. כמה קיבל כל ילד?`,b,"מחלקים שווה בשווה: תרגיל חילוק."],[`בספרייה ${b*100} ספרים. הגיעו עוד ${c*10}. כמה ספרים יש עכשיו?`,b*100+c*10,"הגיעו עוד: חיבור."]]:level===1?[[`${n} קנתה ${a} חבילות של ${b} עפרונות, ונתנה ${c} לחברה. כמה נשארו לה?`,a*b-c>=0?a*b-c:a*b,"שני צעדים: קודם כפל, אחר כך חיסור."]]:[[`ל${n} היו ${a*b+c} שקלים. היא קנתה ${a} ספרים במחיר שווה ונשארו לה ${c} שקלים. כמה עלה ספר?`,b,"קודם מוצאים כמה שילמה בסך הכול, ואז מחלקים."]]);
+  if(level===1&&a*b<c)return oWord(level);
+  return num(q,r,h,M(r))}
+/* ---------- geometry and measurement ---------- */
+const rectPic=(w,h)=>{const u=Math.min(220/w,120/h);return `<svg width="290" height="160" viewBox="0 0 290 160" direction="ltr"><rect x="20" y="10" width="${w*u}" height="${h*u}" fill="#d9ccff" stroke="#2b2350" stroke-width="3"/><text x="${20+w*u/2}" y="${32+h*u}" text-anchor="middle" font-size="18">${w}</text><text x="${28+w*u}" y="${16+h*u/2}" font-size="18">${h}</text></svg>`};
+function gPer(level){const w=R(3,[9,20,40][level]),h=R(2,w);if(level===2&&Math.random()<.5){const p=2*(w+h);return num(`היקף מלבן הוא ${p} ס״מ ואורכו ${w} ס״מ. מה הרוחב?`,h,"חצי מההיקף הוא אורך ועוד רוחב.",M(`${p/2} − ${w} = ${h}`))}
+  return num(`מה ההיקף של המלבן (בס״מ)?<br>${rectPic(w,h)}`,2*(w+h),"היקף = כל ארבע הצלעות ביחד.",M(`2 × (${w} + ${h}) = ${2*(w+h)}`))}
+function gArea(level){const w=R(3,[8,12,30][level]),h=R(2,Math.min(w,12));if(level===2&&Math.random()<.5)return num(`שטח מלבן ${w*h} סמ״ר ואורכו ${w} ס״מ. מה הרוחב?`,h,"שטח = אורך כפול רוחב. מחפשים את המספר החסר.",M(`${w*h} ÷ ${w} = ${h}`));
+  return num(`מה השטח של המלבן (בסמ״ר)?<br>${rectPic(w,h)}`,w*h,"שטח = אורך כפול רוחב.",M(`${w} × ${h} = ${w*h}`))}
+function gAngle(level){const k=R(0,2),deg=k===0?R(25,level?75:55):k===1?90:R(level?105:125,160),rot=level===2?R(0,359):0,r=deg*Math.PI/180;
+  return choice(`איזו זווית זו?<br><svg width="200" height="200" viewBox="-100 -100 200 200"><g transform="rotate(${rot})"><path d="M80 0 L0 0 L${80*Math.cos(r)} ${-80*Math.sin(r)}" fill="none" stroke="#7c4dff" stroke-width="6" stroke-linecap="round"/></g></svg>`,["חדה","ישרה","קהה"],k,"ישרה היא כמו פינה של דף. חדה קטנה ממנה, קהה גדולה ממנה.")}
+function gVol(level){const a=R(2,level?8:4),b=R(2,level?6:3),c=R(2,level<2?4:9);return num(`תיבה: אורך ${a}, רוחב ${b}, גובה ${c} (בס״מ). מה הנפח בסמ״ק?`,a*b*c,"נפח = אורך × רוחב × גובה. קודם שכבה אחת, ואז כמה שכבות.",M(`${a} × ${b} × ${c} = ${a*b*c}`))}
+function gTime(level){const a=R(2,level<2?5:9);const [q,r,h]=pick(level===0?[[`כמה ימים יש ב-${a} שבועות?`,a*7,"בשבוע 7 ימים."],[`כמה דקות יש ב-${a} שעות?`,a*60,"בשעה 60 דקות."]]:level===1?[[`כמה חודשים יש ב-${a} שנים?`,a*12,"בשנה 12 חודשים."],[`כמה שעות יש ב-${a} יממות?`,a*24,"ביממה 24 שעות."]]:[[`חוג התחיל ב-${M("16:45")} ונמשך ${a*10+30} דקות. כמה דקות אחרי ${M("16:00")} הוא נגמר?`,45+a*10+30,"מוסיפים את 45 הדקות שעברו לפני שהתחיל."]]);return num(q,r,h,M(r))}
+/* ---------- data and chance ---------- */
+function dBars(level){const days=["ראשון","שני","שלישי","רביעי"],v=shuf([2,3,4,5,6,7,8,9]).slice(0,4),k=level?5:1;
+  const pic=`<div style="display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:8px">${v.map((x,i)=>`<div><b>${x*k}</b><div style="height:${x*14}px;width:52px;background:${["#ff5c8a","#7c4dff","#1fa8e0","#ff9f1c"][i]};border-radius:8px 8px 0 0"></div><small>${days[i]}</small></div>`).join("")}</div>`;
+  const i=R(0,3),j=(i+R(1,3))%4;const [q,r]=level===0?[`כמה ספרים הושאלו ביום ${days[i]}?`,v[i]*k]:level===1?[`כמה ספרים הושאלו ביום ${days[i]} וביום ${days[j]} ביחד?`,(v[i]+v[j])*k]:["מה ההפרש בין היום עם הכי הרבה ליום עם הכי מעט?",(Math.max(...v)-Math.min(...v))*k];
+  return num(`ספרים שהושאלו בספרייה:${pic}${q}`,r,"קוראים את המספר שמעל כל עמודה.",M(r))}
+function dChance(level){const k=R(0,2),n=R(3,6),red=k===0?n:k===2?0:R(level?1:2,n-1);
+  return choice(`בשקית ${n} כדורים:<br><span style="font-size:32px">${"🔴".repeat(red)+"🔵".repeat(n-red)}</span><br>מוציאים כדור בלי להסתכל. לצאת כדור אדום זה:`,["ודאי","אפשרי","בלתי אפשרי"],k,"ודאי: תמיד קורה. בלתי אפשרי: לא יקרה אף פעם.")}
+
+/* ---------- lessons ---------- */
+const MUL={
+ m1:{t:"מה זה כפל?",e:"🍓",lv:[()=>{const a=R(2,4),b=R(2,5);return num(`${arrayPic(a,b)}${a} שורות, ${b} בכל שורה. כמה תותים?`,a*b,`ספרי ${a} פעמים ${b}.`,M(`${a} × ${b} = ${a*b}`))},()=>{const a=R(2,5),b=R(2,9);return num(`כתבי את התוצאה: ${M(Array(a).fill(b).join(" + "))}<br>כלומר ${M(`${a} × ${b}`)}`,a*b,`מחברים ${b} שוב ושוב.`,M(`${a} × ${b} = ${a*b}`))},mulWord],
+   ex:`<b>כפל הוא חיבור של קבוצות שוות.</b><br>${M("3 × 4")} זה 3 קבוצות, ובכל אחת 4:<br>${arrayPic(3,4)}<p>${M("4 + 4 + 4 = 12")} ולכן ${M("3 × 4 = 12")}</p><b>סוד קסם:</b> אפשר להחליף סדר. ${M("3 × 4 = 4 × 3")} 🪄`},
+ m2:{t:"כפל ב-0, 1, 2, 5, 10",e:"🖐️",lv:[()=>{const t=pick([0,1,10]),b=R(2,10);return num(M(`${t} × ${b} = ?`),t*b,t===0?"כפל ב-0 תמיד 0.":t===1?"כפל ב-1 לא משנה את המספר.":"כפל ב-10: מוסיפים אפס.",M(`${t} × ${b} = ${t*b}`))},()=>mulFact(pick([2,5])),()=>mulFact(pick([0,1,2,5,10]))],
+   ex:`<b>הטריקים הקלים ביותר:</b><br>0️⃣ כפול 0 תמיד יוצא 0.<br>1️⃣ כפול 1 המספר לא משתנה.<br>2️⃣ כפול 2 זה פעמיים: ${M("7 × 2 = 7 + 7 = 14")}<br>5️⃣ כפול 5 נגמר ב-0 או ב-5, כמו בשעון.<br>🔟 כפול 10 מוסיפים אפס: ${M("6 × 10 = 60")}`},
+ m3:{t:"כפל ב-3, 4, 6, 9",e:"🪄",lv:[()=>mulFact(pick([3,4])),()=>mulFact(pick([6,9])),()=>mulFact(pick([3,4,6,9]))],
+   ex:`<b>טריקים שעוזרים:</b><br>×3: כפול 2 ועוד פעם אחת. ${M("3 × 6 = 12 + 6 = 18")}<br>×4: כפול 2, ושוב כפול 2. ${M("4 × 7: 14 → 28")}<br>×6: כפול 5 ועוד פעם אחת. ${M("6 × 8 = 40 + 8 = 48")}<br>×9: כפול 10 פחות פעם אחת. ${M("9 × 7 = 70 − 7 = 63")} ✨`},
+ m4:{t:"המספרים הקשים: 7, 8",e:"🦸",lv:[()=>mulFact(7),()=>mulFact(8),()=>mulFact(pick([7,8]))],
+   ex:`<b>מפרקים מספר קשה לשניים קלים:</b><br>${M("7 × 6 = 5 × 6 + 2 × 6 = 30 + 12 = 42")}<br>×8: כפול 2 שלוש פעמים. ${M("8 × 6: 12 → 24 → 48")}<br>🎵 לזכור: ${M("56 = 7 × 8")} (חמש, שש, שבע, שמונה!)`},
+ m5:{t:"כל לוח הכפל",e:"👑",lv:[()=>mulFact(),mulMissing,()=>Math.random()<.5?mulWord():mulMissing()],
+   ex:`עכשיו מערבבים הכול! מי שמכירה את לוח הכפל היא <b>מלכת הלוח</b> 👑<br>בתרגיל עם ☐ שואלים: כמה פעמים המספר נכנס בתוצאה?`},
+ m6:{t:"כפל במספרים גדולים",e:"🚀",lv:[mulTens,mulBig,mulBig],
+   ex:`<b>עשרות ומאות:</b> ${M("30 × 4")}: פותרים ${M("3 × 4 = 12")}, ומוסיפים אפס: <b>120</b>.<br><br><b>דו-ספרתי:</b> מפרקים לעשרות וליחידות:<br>${M("23 × 4 = 20 × 4 + 3 × 4 = 80 + 12 = 92")}`}
+};
+const FRA={
+ f1:{t:"מהו שבר?",e:"🍕",lv:[frRead,frColor,()=>Math.random()<.5?frRead():frColor()],
+   ex:`<b>שבר הוא חלק מתוך שלם שחולק לחלקים שווים.</b><br>${shape(3,4,false,true)}<br>כאן צבועים ${F(3,4)} (שלושה רבעים).<br><b>מונה</b> (למעלה): כמה חלקים לקחנו.<br><b>מכנה</b> (למטה): לכמה חלקים חילקנו.`},
+ f2:{t:"חלק מכמות",e:"🍬",lv:[()=>frQty(0),()=>frQty(1),()=>frQty(2)],
+   ex:`כמה הם ${F(1,3)} מ-12 סוכריות?<br><div class="dots">🍬🍬🍬🍬<br>🍬🍬🍬🍬<br>🍬🍬🍬🍬</div>מחלקים ל-3 קבוצות שוות: ${M("12 ÷ 3 = 4")}<br>ואם רוצים ${F(2,3)}, לוקחים 2 קבוצות: <b>8</b>.`},
+ f3:{t:"שברים שקולים",e:"👯",lv:[()=>frEq(0),()=>frEq(1),()=>frEq(2)],
+   ex:`<b>אותו גודל, כתיבה אחרת.</b><br>${shape(1,2)}<br>${shape(2,4)}<br>${M(`${F(1,2)} = ${F(2,4)}`)}<br><b>הרחבה:</b> כופלים מונה ומכנה באותו מספר.<br><b>צמצום:</b> מחלקים מונה ומכנה באותו מספר.`},
+ f4:{t:"השוואת שברים",e:"⚖️",lv:[()=>frCmp(0),()=>frCmp(1),()=>frCmp(2)],
+   ex:`<b>מכנה שווה:</b> המונה הגדול מנצח. ${M(`${F(3,5)} &gt; ${F(2,5)}`)}<br><b>מונה שווה:</b> המכנה הקטן מנצח! ${M(`${F(1,3)} &gt; ${F(1,5)}`)}<br>${shape(1,3)}<br>${shape(1,5)}<br>כשמחלקים ליותר חלקים, כל חלק קטן יותר 🍰`},
+ f5:{t:"שברים גדולים מ-1",e:"🥧",lv:[()=>frMixed(0),()=>frMixed(1),()=>frMixed(2)],
+   ex:`${shape(4,4,false,true)}${shape(3,4,false,true)}<br>יש כאן ${F(7,4)}: שלם אחד ועוד ${F(3,4)}.<br>${M(`${F(7,4)} = 1 ${F(3,4)}`)}<br>זה נקרא <b>מספר מעורב</b>.`},
+ f6:{t:"חיבור וחיסור",e:"➕",lv:[()=>frAdd(0),()=>frAdd(1),()=>frAdd(2)],
+   ex:`<b>מכנה שווה:</b> מחברים או מחסרים רק את המונים.<br>${M(`${F(2,8)} + ${F(3,8)} = ${F(5,8)}`)}<br><br><b>מכנים שונים:</b> קודם עושים אותו מכנה.<br>${M(`${F(1,2)} + ${F(1,4)} = ${F(2,4)} + ${F(1,4)} = ${F(3,4)}`)}`},
+ f7:{t:"שאלות מילוליות",e:"📖",lv:[()=>frWord(0),()=>frWord(1),()=>frWord(2)],
+   ex:`<b>פותרים בארבעה צעדים:</b><br>1. קוראים לאט 👀<br>2. מסמנים מספרים ✏️<br>3. שואלים: ביחד (חיבור) או נשאר (חיסור)? 🤔<br>4. פותרים ובודקים אם זה הגיוני ✅`}
+};
+const NUM={
+ n1:{t:"ערך הספרה",e:"🏠",lv:[()=>nPlace(0),()=>nPlace(1),()=>nPlace(2)],ex:`<b>לכל ספרה יש בית משלה.</b><br>במספר ${M("52,418")} הספרה 2 נמצאת באלפים, ולכן הערך שלה ${M("2,000")}.`},
+ n2:{t:"בונים מספרים",e:"🧱",lv:[()=>nBuild(0),()=>nBuild(1),()=>nBuild(2)],ex:`מחברים את החלקים, וכל אחד נכנס למקום שלו:<br>${M("3,000 + 200 + 5 = 3,205")}<br>אין עשרות? כותבים 0.`},
+ n3:{t:"השוואת מספרים",e:"🐊",lv:[()=>nCmp(0),()=>nCmp(1),()=>nCmp(2)],ex:`קודם בודקים למי יש <b>יותר ספרות</b>.<br>אם שווה, משווים משמאל: ${M("45,900 &gt; 45,090")}`},
+ n4:{t:"עיגול מספרים",e:"🎯",lv:[()=>nRound(0),()=>nRound(1),()=>nRound(2)],ex:`מסתכלים על הספרה שמימין למקום שמעגלים אליו.<br>0 עד 4 נשארים, 5 עד 9 עולים.<br>${M("367")} לעשרות: ${M("370")}`}
+};
+const OPS={
+ o1:{t:"חיבור וחיסור",e:"➕",lv:[()=>oAdd(0),()=>oAdd(1),()=>oAdd(2)],ex:`<b>במאונך:</b> יחידות מתחת ליחידות, עשרות מתחת לעשרות.<br>מתחילים מימין. בחיבור ממירים, בחיסור פורטים.`},
+ o2:{t:"חילוק",e:"🍰",lv:[()=>oDiv(0),()=>oDiv(1),()=>oDiv(2)],ex:`<b>חילוק הוא ההפך מכפל.</b><br>${M("24 ÷ 6 = 4")} כי ${M("4 × 6 = 24")}`},
+ o3:{t:"חילוק עם שארית",e:"🧩",lv:[()=>oRem(0),()=>oRem(1),()=>oRem(2)],ex:`${M("17 ÷ 5")}: 5 נכנס 3 פעמים (15), ונשארים 2.<br>התשובה: 3 שארית 2.`},
+ o4:{t:"סדר פעולות",e:"🚦",lv:[()=>oOrder(0),()=>oOrder(1),()=>oOrder(2)],ex:`1. סוגריים<br>2. כפל וחילוק<br>3. חיבור וחיסור<br>${M("2 + 3 × 4 = 14")}`},
+ o5:{t:"מתחלק ב-3, 6, 9",e:"🔍",lv:[()=>oSign(0),()=>oSign(1),()=>oSign(2)],ex:`מחברים את הספרות: ${M("234 → 2+3+4 = 9")}<br>9 מתחלק ב-3 וב-9, ולכן גם 234.<br>והוא זוגי, ולכן גם ב-6.`},
+ o6:{t:"שאלות מילוליות",e:"📖",lv:[()=>oWord(0),()=>oWord(1),()=>oWord(2)],ex:`קוראים לאט, מסמנים מספרים, ושואלים: מה צריך למצוא?<br>לפעמים יש שני צעדים.`}
+};
+const GEO={
+ g1:{t:"היקף",e:"🐜",lv:[()=>gPer(0),()=>gPer(1),()=>gPer(2)],ex:`<b>היקף</b> הוא הדרך מסביב לצורה.<br>במלבן: ${M("2 × (אורך + רוחב)")}`},
+ g2:{t:"שטח",e:"🟪",lv:[()=>gArea(0),()=>gArea(1),()=>gArea(2)],ex:`<b>שטח</b> הוא כמה ריבועים נכנסים בתוך הצורה.<br>במלבן: אורך כפול רוחב.`},
+ g3:{t:"זוויות",e:"📐",lv:[()=>gAngle(0),()=>gAngle(1),()=>gAngle(2)],ex:`<b>ישרה</b>: כמו פינה של דף.<br><b>חדה</b>: קטנה מישרה.<br><b>קהה</b>: גדולה מישרה.`},
+ g4:{t:"נפח תיבה",e:"📦",lv:[()=>gVol(0),()=>gVol(1),()=>gVol(2)],ex:`נפח = אורך × רוחב × גובה.<br>כמה קוביות קטנות נכנסות בקופסה.`},
+ g5:{t:"זמן ולוח שנה",e:"⏰",lv:[()=>gTime(0),()=>gTime(1),()=>gTime(2)],ex:`שבוע = 7 ימים · שנה = 12 חודשים<br>יממה = 24 שעות · שעה = 60 דקות`}
+};
+const DAT={
+ d1:{t:"קריאת דיאגרמה",e:"📊",lv:[()=>dBars(0),()=>dBars(1),()=>dBars(2)],ex:`כל עמודה מראה כמות. ככל שהיא גבוהה יותר, יש יותר.`},
+ d2:{t:"ודאי, אפשרי, בלתי אפשרי",e:"🎲",lv:[()=>dChance(0),()=>dChance(1),()=>dChance(2)],ex:`<b>ודאי</b>: תמיד יקרה.<br><b>אפשרי</b>: אולי.<br><b>בלתי אפשרי</b>: אף פעם.`}
+};
+const UNITS={
+ mul:{g:4,e:"✖️",t:"כפל",h:"ממלכת הכפל",s:"לוח הכפל ותרגילים",L:MUL},
+ fra:{g:4,e:"🍕",t:"שברים",h:"ארץ השברים",s:"פיצות, עוגות ושוקולד",L:FRA},
+ ops:{g:4,e:"🧮",t:"פעולות חשבון",h:"מעבדת החשבון",s:"חיבור, חיסור וחילוק",L:OPS},
+ num:{g:4,e:"🔢",t:"מספרים עד מיליון",h:"עיר המספרים",s:"ערך, השוואה ועיגול",L:NUM},
+ geo:{g:4,e:"📐",t:"גאומטריה ומדידות",h:"אי הצורות",s:"היקף, שטח וזמן",L:GEO},
+ dat:{g:4,e:"📊",t:"נתונים וסיכויים",h:"תחנת הגילוי",s:"דיאגרמות ומזל",L:DAT}
+};
+const ALL=Object.assign({},...Object.values(UNITS).map(u=>u.L));
+const lvl=k=>S.sk[k]?.lv||0;
+/* level follows the child: 3 first-try successes go up, 2 misses in a row go down */
+function adapt(k,first){const x=S.sk[k];x.lv=x.lv||0;x.up=first?(x.up||0)+1:0;x.dn=first?0:(x.dn||0)+1;let c=0;
+  if(x.up>=3&&x.lv<2){x.lv++;x.up=0;c=1}if(x.dn>=2&&x.lv>0){x.lv--;x.dn=0;c=-1}save();return c}
+
+/* ---------- one question ---------- */
+function ask(box,Q,done,oneTry){
+  let tries=0,sel=Q.type==="color"?new Set():null,over=false;
+  let input="";
+  if(Q.type==="num")input=`<input class="n" inputmode="numeric" autocomplete="off">`;
+  if(Q.type==="frac")input=`<span class="m"><span class="fi"><input class="n" inputmode="numeric" aria-label="מונה"><input class="n" inputmode="numeric" aria-label="מכנה"></span></span>`;
+  if(Q.type==="mixed")input=`<span class="m"><input class="n" inputmode="numeric" aria-label="שלמים"><span class="fi"><input class="n" inputmode="numeric" aria-label="מונה"><input class="n" inputmode="numeric" aria-label="מכנה"></span></span>`;
+  if(Q.type==="rem")input=`<label>מנה <input class="n" inputmode="numeric"></label><label>שארית <input class="n" inputmode="numeric"></label>`;
+  if(Q.type==="choice")input=Q.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join("");
+  if(Q.type==="color")input=`<div id="cv"></div>`;
+  box.innerHTML=`<div class="q">${Q.q}</div><div class="row" ${Q.type==="choice"?'dir="ltr"':""}>${input}</div>${Q.type!=="choice"?'<button class="primary" id="chk">בדקי ✔</button>':""}<div class="msg" aria-live="polite"></div><div id="hz"></div>`;
+  const msg=box.querySelector(".msg");
+  const paint=()=>{const cv=box.querySelector("#cv");let h=shape(0,Q.d,true,Q.circle);cv.innerHTML=h;cv.querySelectorAll(".p").forEach((p,i)=>{p.classList.toggle("on",sel.has(i));p.onclick=()=>{if(over)return;sel.has(i)?sel.delete(i):sel.add(i);paint()}})};
+  if(sel)paint();
+  const finish=(ok)=>{over=true;const b=box.querySelector("#chk");if(b)b.remove();
+    if(ok){msg.className="msg ok";msg.textContent=pick(PRAISE);beep(true)}
+    else{msg.className="msg no";msg.innerHTML=`התשובה: ${Q.sol}<br>בפעם הבאה תצליחי! 🌈`;beep(false)}
+    done(ok,ok&&tries===0)};
+  const judge=ok=>{if(over)return;
+    if(ok)return finish(true);
+    if(oneTry||tries>=1){tries++;return finish(false)}
+    tries++;beep(false);msg.className="msg no";msg.textContent=pick(CHEER);box.querySelector("#hz").innerHTML=`<div class="hint">💡 ${Q.hint}</div>`};
+  box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>judge(+b.dataset.i===Q.a));
+  const ins=[...box.querySelectorAll("input")];
+  const check=()=>{
+    if(over)return;
+    if(sel)return judge(sel.size===Q.a);
+    const v=ins.map(i=>i.value.trim());
+    if(v.some(x=>!/^\d+$/.test(x))){msg.className="msg no";msg.textContent="כתבי מספר בכל משבצת 🙂";return}
+    const n=v.map(Number);
+    if(Q.type==="num")judge(n[0]===Q.a);
+    else if(Q.type==="frac")judge(n[1]>0&&n[0]*Q.a[1]===Q.a[0]*n[1]);
+    else if(Q.type==="rem")judge(n[0]===Q.a[0]&&n[1]===Q.a[1]);
+    else judge(n[0]===Q.a[0]&&n[2]>0&&n[1]<n[2]&&n[1]*Q.a[2]===Q.a[1]*n[2]);
+  };
+  const c=box.querySelector("#chk");if(c)c.onclick=check;
+  ins.forEach(i=>i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check()}});
+  if(ins[0])ins[0].focus({preventScroll:true});
+}
+
+/* ---------- screens ---------- */
+function home(){
+  if(!S.name){shell(`<div class="card"><div class="big">🏰</div><h1>ברוכה הבאה לממלכת החשבון!</h1><p>איך קוראים לך?</p><input class="n" id="nm" style="width:220px" maxlength="15"><div class="row"><button class="primary" id="go">מתחילים 🚀</button></div></div>`);
+    const go=()=>{S.name=$("#nm").value.trim()||"אלופה";save();home()};$("#go").onclick=go;$("#nm").onkeydown=e=>{if(e.key==="Enter")go()};return}
+  const next=10-S.stars%10;
+  shell(`<h1>🏰 שלום <span id="who"></span>!</h1><div class="card">עוד <b>${next}</b> ⭐ למדבקה הבאה 🎁<div class="track"><span class="r" style="left:${(10-next)*9}%">🦄</span><span class="f">🎁</span></div></div>
+  <div class="row"><button class="primary" data-go="daily">🌞 המשימה של היום (8 שאלות)</button>${S.seen?"":'<button data-go="meet">👋 בואי נכיר (היכרות קצרה)</button>'}</div>
+  <h2>כיתה ד׳</h2><div class="grid">${Object.entries(UNITS).filter(([,u])=>u.g===S.grade).map(([id,u])=>tile(id,u.e,u.t,u.s)).join("")}</div><h2>עוד</h2><div class="grid">${tile("games","🎮","משחקים","בלונים, זיכרון ומרוץ")}${tile("album","📒","האלבום שלי",`${S.stickers.length} מדבקות`)}${tile("parent","👨‍👧","להורים","דוח התקדמות")}</div>`);
+  $("#who").textContent=S.name;
+  const map={games,album,parent:gate,daily:()=>mix(dailyKeys(),"🌞 המשימה של היום"),meet:()=>{S.seen=true;save();mix(["m2","m5","o1","o2","f1","f4","n1","g2"],"👋 בואי נכיר",1)}};
+  Object.keys(UNITS).forEach(id=>map[id]=()=>unit(id));wire(map);
+}
+/* daily mission: weakest topics first, then ones not tried yet */
+function dailyKeys(){
+  const score=k=>{const x=S.sk[k];return x?x.r.reduce((a,b)=>a+b,0)/x.r.length:null};
+  const keys=Object.keys(ALL),done=keys.filter(k=>S.sk[k]),weak=done.filter(k=>score(k)<.8).sort((a,b)=>score(a)-score(b)).slice(0,3);
+  const fresh=keys.filter(k=>!S.sk[k]).slice(0,2),review=shuf(done.filter(k=>!weak.includes(k)));
+  const base=[...weak,...weak,...fresh,...review,...shuf(["m2","m3","m5","o1","f1","g2"])];return shuf(base.slice(0,8));
+}
+function mix(keys,title,fixed){
+  let i=0,got=0;
+  const next=()=>{
+    if(i===keys.length){shell(`<div class="card"><div class="big">${got>=6?"🏆":"🌟"}</div><h1>סיימת!</h1><h2>${got} מתוך ${keys.length} בניסיון ראשון</h2><p>המערכת למדה מה קל לך ומה כדאי לתרגל.</p></div>`,home);confetti(50);return}
+    const k=keys[i++],level=fixed??lvl(k);
+    shell(`<h2>${title} · ${i} מתוך ${keys.length}</h2><div class="card" id="box"></div><div class="row"><button id="ex">📖 הסבר</button><button class="primary" id="nx" hidden>הבאה ➜</button></div>`,home);
+    $("#ex").onclick=()=>popup("📖",ALL[k].t,ALL[k].ex);$("#nx").onclick=next;
+    ask($("#box"),ALL[k].lv[level](),(ok,first)=>{mark(k,first);
+      if(fixed!=null&&!first){S.sk[k].lv=0;save()}
+      reward(first);hud();if(first)got++;$("#nx").hidden=false});
+  };next();
+}
+function unit(u){
+  const U=UNITS[u],L=U.L;
+  shell(`<h1>${U.e} ${U.h}</h1><div class="grid">${u==="mul"?tile("tbl","🔢","לוח הכפל","לוחצים ומגלים"):""}${Object.entries(L).map(([k,v],i)=>tile(k,v.e,`${i+1}. ${v.t}`,stat(k))).join("")}${tile("test","🏅","מבחן גביע",S.tests[u]!=null?`שיא: ${S.tests[u]} מתוך 10`:"10 שאלות")}</div>`,home);
+  const map={tbl:table,test:()=>test(u)};Object.keys(L).forEach(k=>map[k]=()=>lesson(u,k));wire(map);
+}
+function lesson(u,k){
+  const L=ALL[k];
+  shell(`<h1>${L.e} ${L.t}</h1><div class="card text">${L.ex}</div><div class="row"><button class="primary" id="go">בואי נתרגל! ➜</button></div>`,()=>unit(u));
+  $("#go").onclick=()=>practice(u,k);
+}
+function practice(u,k){
+  let level=lvl(k),misses=0,i=0,got=0;
+  const next=()=>{
+    if(i===8){const st=got>=7?"🏆":got>=5?"🌟":"🌱";
+      shell(`<div class="card"><div class="big">${st}</div><h2>סיימת סבב! ${got} מתוך 8 בניסיון ראשון</h2><p>${got>=7?"תוצאה מלכותית!":got>=5?"יפה מאוד, ממשיכים להתקדם.":"כל תרגול מחזק אותך. שווה להציץ שוב בהסבר."}</p><div class="row"><button class="primary" id="ag">עוד סבב</button><button id="ex">להסבר</button><button id="gm">🎮 למשחקים</button></div></div>`,()=>unit(u));
+      if(got>=5)confetti();$("#ag").onclick=()=>practice(u,k);$("#ex").onclick=()=>lesson(u,k);$("#gm").onclick=games;return}
+    i++;
+    shell(`<h2>${ALL[k].t} · שאלה ${i} מתוך 8 · רמה ${"⭐".repeat(level+1)}</h2><div class="card" id="box"></div><div class="row"><button id="ex">📖 הסבר</button><button class="primary" id="nx" hidden>הבאה ➜</button></div>`,()=>unit(u));
+    $("#ex").onclick=()=>popup("📖",ALL[k].t,ALL[k].ex);
+    $("#nx").onclick=next;
+    ask($("#box"),ALL[k].lv[level](),(ok,first)=>{
+      const c=mark(k,first);level=lvl(k);reward(first);hud();
+      if(first){got++;misses=0}else misses++;
+      if(c>0)popup("⬆️","עלית רמה!","השאלות יהיו קצת יותר מאתגרות, ואת מוכנה.");
+      else if(misses>=2){misses=0;popup("🤝","בואי נלמד את זה יחד",ALL[k].ex)}
+      $("#nx").hidden=false;
+    });
+  };next();
+}
+function test(u){
+  const keys=Object.keys(UNITS[u].L);let i=0,score=0;
+  const order=shuf(Array.from({length:10},(_,j)=>keys[j%keys.length]));
+  const next=()=>{
+    if(i===10){S.tests[u]=Math.max(S.tests[u]||0,score);save();const cup=score>=9?"🏆":score>=7?"🥈":score>=5?"🥉":"🌱";
+      shell(`<div class="card"><div class="big">${cup}</div><h1>${score} מתוך 10</h1><h2>${score>=9?"גביע הזהב שלך!":score>=7?"גביע כסף, כמעט זהב!":score>=5?"גביע ארד, התחלה יפה!":"התחלת לצמוח! מתרגלים ומנסים שוב."}</h2><div class="row"><button class="primary" id="ag">ניסיון נוסף</button></div></div>`,()=>unit(u));
+      if(score>=5)confetti(60);$("#ag").onclick=()=>test(u);return}
+    const k=order[i++];
+    shell(`<h2>🏅 מבחן גביע · ${i} מתוך 10</h2><div class="card" id="box"></div><div class="row"><button class="primary" id="nx" hidden>הבאה ➜</button></div>`,()=>unit(u));
+    $("#nx").onclick=next;
+    ask($("#box"),ALL[k].lv[lvl(k)](),ok=>{mark(k,ok);reward(ok);hud();if(ok)score++;$("#nx").hidden=false},true);
+  };next();
+}
+function table(){
+  let h="<tr><th>×</th>"+[...Array(10)].map((_,i)=>`<th>${i+1}</th>`).join("")+"</tr>";
+  for(let a=1;a<=10;a++)h+=`<tr><th>${a}</th>${[...Array(10)].map((_,i)=>`<td data-a="${a}" data-b="${i+1}">${a*(i+1)}</td>`).join("")}</tr>`;
+  shell(`<h1>🔢 לוח הכפל</h1><div class="card"><table class="t">${h}</table></div><div class="card" id="info">לחצי על מספר בלוח ותגלי את הסוד שלו ✨</div>`,()=>unit("mul"));
+  app.querySelectorAll("td").forEach(td=>td.onclick=()=>{const a=+td.dataset.a,b=+td.dataset.b;
+    app.querySelectorAll("td").forEach(x=>{x.classList.toggle("hl",+x.dataset.a===a&&+x.dataset.b<=b||+x.dataset.b===b&&+x.dataset.a<=a);x.classList.toggle("sel",x===td)});
+    $("#info").innerHTML=`<div class="q">${M(`${a} × ${b} = ${a*b}`)}</div>${a} שורות, ${b} בכל שורה:${arrayPic(a,b,"🟣")}<p>וגם ${M(`${b} × ${a} = ${a*b}`)} 🪄</p>`});
+}
+
+/* ---------- games ---------- */
+function games(){
+  shell(`<h1>🎮 משחקים</h1><div class="grid">${tile("bal","🎈","פיצוץ בלונים","כפל")}${tile("memM","🃏","זיכרון כפל","תרגיל ותוצאה")}${tile("memF","🍕","זיכרון שברים","ציור ושבר")}${tile("race","🦄","מרוץ חד-הקרן","כפל ושברים")}</div>`,home);
+  wire({bal:balloons,memM:()=>memory("m"),memF:()=>memory("f"),race});
+}
+function balloons(){
+  let n=0;
+  const round=()=>{
+    if(n===10){reward(true);shell(`<div class="card"><div class="big">🎊</div><h1>פוצצת 10 בלונים!</h1><button class="primary" id="ag">שוב!</button></div>`,games);confetti(60);$("#ag").onclick=balloons;return}
+    const a=R(2,10),b=R(2,10),ans=a*b,set=new Set([ans]);
+    while(set.size<4){const w=pick([ans+a,ans-a,ans+b,ans-b,ans+1,ans+10]);if(w>0)set.add(w)}
+    const col=["#ff5c8a","#7c4dff","#1fa8e0","#ff9f1c"];
+    shell(`<h1>🎈 ${n} מתוך 10</h1><div class="card"><div class="q">${M(`${a} × ${b} = ?`)}</div><div class="row">${shuf([...set]).map((v,i)=>`<button class="bal" style="background:${col[i]};animation-delay:${i*.3}s">${v}</button>`).join("")}</div><div class="msg" aria-live="polite">פוצצי את הבלון הנכון!</div></div>`,games);
+    let miss=false,over=false;
+    app.querySelectorAll(".bal").forEach(x=>x.onclick=()=>{if(over)return;
+      if(+x.textContent===ans){over=true;x.textContent="💥";beep(true);mark("m5",!miss);if(!miss){reward(true);hud()}n++;setTimeout(()=>{if(x.isConnected)round()},700)}
+      else{miss=true;S.streak=0;save();hud();beep(false);x.style.visibility="hidden";$(".msg").textContent=pick(CHEER)}});
+  };round();
+}
+function memory(kind){
+  let pairs=[];
+  if(kind==="m"){const used=new Set();while(pairs.length<6){const a=R(2,9),b=R(2,9);if(!used.has(a*b)){used.add(a*b);pairs.push([M(`${a} × ${b}`),String(a*b)])}}}
+  else{const all=[[1,2],[1,3],[2,3],[1,4],[3,4],[2,5],[1,6],[5,6],[3,8],[5,8],[3,5]];pairs=shuf(all).slice(0,6).map(([n,d])=>[`<svg width="70" height="70" viewBox="0 0 120 120">${shape(n,d,false,true).replace(/<\/?svg[^>]*>/g,"")}</svg>`,F(n,d)])}
+  const cards=shuf(pairs.flatMap((p,i)=>[{i,h:p[0]},{i,h:p[1]}]));
+  shell(`<h1>🃏 משחק הזיכרון</h1><div class="grid" style="grid-template-columns:repeat(3,1fr)">${cards.map((c,j)=>`<button class="mem hid" data-j="${j}">❓</button>`).join("")}</div>`,games);
+  let open=[],found=0,lock=false;
+  app.querySelectorAll(".mem").forEach(b=>b.onclick=()=>{const j=+b.dataset.j;if(lock||!b.classList.contains("hid"))return;
+    b.classList.remove("hid");b.innerHTML=cards[j].h;open.push([b,cards[j]]);
+    if(open.length<2)return;
+    const [x,y]=open;
+    if(x[1].i===y[1].i){x[0].classList.add("done");y[0].classList.add("done");open=[];found++;beep(true);
+      if(found===6){reward(true);hud();popup("🧠","מצאת את כל הזוגות!","זיכרון של אלופה. קיבלת כוכב.")}}
+    else{lock=true;setTimeout(()=>{open.forEach(([e])=>{e.classList.add("hid");e.textContent="❓"});open=[];lock=false},1100)}});
+}
+function race(){
+  let pos=0;
+  shell(`<h1>🦄 מרוץ אל הטירה</h1><div class="track"><span class="r" id="run" style="left:2%">🦄</span><span class="f">🏰</span></div><div class="card" id="box"></div><div class="row"><button class="primary" id="nx" hidden>הבאה ➜</button></div>`,games);
+  const next=()=>{$("#nx").hidden=true;const k=pick(["m2","m3","m5","f1","f2","f4","o2","o4","g2"]);
+    ask($("#box"),ALL[k].lv[Math.min(lvl(k),1)](),(ok,first)=>{mark(k,first);reward(first);hud();if(ok){pos++;$("#run").style.left=(2+pos*10.5)+"%"}
+      if(pos===8){popup("🏰","הגעת לטירה!","חד-הקרן שלך ניצח במרוץ.");$("#box").innerHTML='<div class="big">👑</div><button class="primary" id="ag">מרוץ חדש</button>';$("#ag").onclick=race}
+      else $("#nx").hidden=false})};
+  $("#nx").onclick=next;next();
+}
+function album(){
+  shell(`<h1>📒 האלבום שלי</h1><div class="card" style="font-size:44px;line-height:1.6">${STICKERS.map(s=>S.stickers.includes(s)?s:"❔").join(" ")}</div><p style="text-align:center">כל 10 כוכבים = מדבקה חדשה</p>`,home);
+}
+function gate(){
+  const a=R(12,19),b=R(12,19);
+  shell(`<div class="card"><h2>👨‍👧 כניסת הורים</h2><div class="q">${M(`${a} × ${b} = ?`)}</div><input class="n" id="g" inputmode="numeric"><div class="row"><button class="primary" id="ok">כניסה</button></div></div>`,home);
+  const go=()=>{+$("#g").value===a*b?parentView(7):$("#g").value=""};$("#ok").onclick=go;$("#g").onkeydown=e=>{if(e.key==="Enter")go()};
+}
+const dayStr=t=>new Date(t).toLocaleDateString("he-IL",{weekday:"short",day:"numeric",month:"numeric",year:"2-digit"});
+const hm=t=>new Date(t).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"});
+const pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+const mins=sec=>Math.max(1,Math.round(sec/60));
+function summary(days){
+  const from=new Date();from.setHours(0,0,0,0);from.setDate(from.getDate()-days+1);
+  const list=S.log.filter(x=>!days||x.start>=from.getTime()),T={};let q=0,ok=0,sec=0;
+  list.forEach(x=>{q+=x.q;ok+=x.ok;sec+=x.sec;for(const [k,v] of Object.entries(x.t)){const t=T[k]||(T[k]=[0,0]);t[0]+=v[0];t[1]+=v[1]}});
+  const topics=Object.entries(T).filter(([k])=>ALL[k]).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
+  return{list,q,ok,sec,topics,days:new Set(list.map(x=>new Date(x.start).toDateString())).size};
+}
+function parentView(days){
+  const r=summary(days);
+  const names=f=>r.topics.filter(([,v])=>v[1]>=3&&f(v[0]/v[1])).map(([k])=>ALL[k].t).join(", ")||"—";
+  const weak=names(p=>p<.6),strong=names(p=>p>=.8);
+  const sess=[...r.list].reverse().map(x=>`<tr><td>${dayStr(x.start)}<br><small>${M(hm(x.start))}</small></td><td>${mins(x.sec)}</td><td>${x.q}</td><td>${pct(x.ok,x.q)}</td><td>${Object.keys(x.t).filter(k=>ALL[k]).map(k=>ALL[k].t).join(", ")}</td></tr>`).join("");
+  const tops=r.topics.map(([k,v])=>`<tr><td>${ALL[k].t}</td><td>${v[1]}</td><td>${pct(v[0],v[1])}</td><td>${"⭐".repeat(lvl(k)+1)}</td></tr>`).join("");
+  shell(`<h1>👨‍👧 דוח התקדמות</h1><div class="row">${[[7,"שבוע"],[30,"חודש"],[0,"הכול"]].map(([d,t])=>`<button data-d="${d}" class="${d===days?"primary":""}">${t}</button>`).join("")}</div>
+  <div class="card text"><b>ימי תרגול:</b> ${r.days} · <b>זמן:</b> ${r.q?mins(r.sec):0} דקות · <b>שאלות:</b> ${r.q} · <b>הצלחה בניסיון ראשון:</b> ${pct(r.ok,r.q)}<br><b>שולטת:</b> ${strong}<br><b>כדאי לחזק:</b> ${weak}<br><b>מבחני גביע:</b> ${Object.entries(S.tests).map(([u,v])=>`${UNITS[u]?.t||u} ${v}/10`).join(", ")||"—"}</div>
+  ${r.q?`<div class="card"><h2>לפי נושא</h2><table class="r"><tr><th>נושא</th><th>שאלות</th><th>הצלחה</th><th>רמה</th></tr>${tops}</table></div>
+  <div class="card"><h2>לפי מועד תרגול</h2><table class="r"><tr><th>תאריך ושעה</th><th>דקות</th><th>שאלות</th><th>הצלחה</th><th>נושאים</th></tr>${sess}</table></div>`:'<div class="card">אין תרגול בתקופה הזו.</div>'}
+  <div class="row"><button id="cp">📋 העתקת הסיכום</button></div>
+  <div class="card"><h2>גיבוי והעברה למכשיר אחר</h2><button id="ex">הציגי קוד גיבוי</button> <button id="im">שחזרי מקוד</button><textarea id="code" aria-label="קוד גיבוי"></textarea><div class="msg" id="pm"></div></div><div class="row"><button id="rs">איפוס הכול</button></div>`,home);
+  app.querySelectorAll("[data-d]").forEach(x=>x.onclick=()=>parentView(+x.dataset.d));
+  $("#cp").onclick=()=>{const text=`דוח חשבון - ${S.name}\n${days===7?"שבוע אחרון":days===30?"חודש אחרון":"כל התקופה"}\nימי תרגול: ${r.days}, שאלות: ${r.q}, הצלחה: ${pct(r.ok,r.q)}\nשולטת: ${strong}\nכדאי לחזק: ${weak}`;
+    const show=()=>{$("#code").value=text;$("#code").dir="rtl";$("#code").select();$("#pm").textContent="העתיקי מהתיבה."};
+    try{navigator.clipboard.writeText(text).then(()=>$("#pm").textContent="הסיכום הועתק ✔",show)}catch(e){show()}};
+  $("#ex").onclick=()=>{$("#code").dir="ltr";$("#code").value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$("#code").select();$("#pm").textContent="העתיקו ושמרו את הקוד."};
+  $("#im").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($("#code").value.trim()))));if(typeof o.stars!=="number")throw 0;S=Object.assign(fresh(),o);S.stars=Number(S.stars)||0;S.stickers=S.stickers.filter(s=>STICKERS.includes(s));save();home()}catch(e){$("#pm").textContent="הקוד לא תקין. הדביקו את כל הקוד."}};
+  let armed=false;$("#rs").onclick=e=>{if(!armed){armed=true;e.target.textContent="בטוחים? לחצו שוב למחיקה";return}S=fresh();save();home()};
+}
+home();
+</script>
+</body>
+</html>
